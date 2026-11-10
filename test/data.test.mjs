@@ -12,8 +12,13 @@ import {
   resolveRange,
   shapeDeepSeekBalance,
   shapeDeepSeekUsage,
+  shapeGlmBalance,
+  shapeGlmQuota,
   shapeGoModels,
   shapeGoStatus,
+  shapeMimoBalance,
+  shapeMimoPlan,
+  shapeMimoUsage,
   startOfLocalDaySec,
 } from "../lib/data.js";
 
@@ -490,4 +495,116 @@ test("formatters are compact and stable", () => {
 test("local date helpers agree", () => {
   assert.equal(startOfLocalDaySec(Date.UTC(2026, 10, 9, 4, 0, 0), TZ), 1794153600);
   assert.equal(dateKeyFromSec(1794153600, TZ), "2026-11-09");
+});
+
+test("GLM balance keeps zero available and reports spend", () => {
+  const balance = shapeGlmBalance({
+    code: 200,
+    success: true,
+    data: {
+      balance: 0,
+      availableBalance: 0,
+      rechargeAmount: 336,
+      giveAmount: 0,
+      totalSpendAmount: 336,
+      frozenBalance: 0,
+      todaySpendAmount: null,
+    },
+  });
+  assert.equal(balance.available, 0);
+  assert.equal(balance.recharge, 336);
+  assert.equal(balance.spent, 336);
+  assert.equal(balance.gift, 0);
+  assert.equal(balance.isAvailable, false);
+
+  const noPlan = shapeGlmQuota({ code: 500, success: false, msg: "当前用户没有coding plan" });
+  assert.equal(noPlan.hasPlan, false);
+  assert.equal(noPlan.ok, false);
+  assert.match(noPlan.error, /coding plan/i);
+});
+
+test("GLM coding plan windows map five-hour and weekly rows", () => {
+  const quota = shapeGlmQuota({
+    code: 200,
+    success: true,
+    data: {
+      limits: [
+        {
+          type: "TOKENS_LIMIT",
+          unit: 3,
+          number: 5,
+          currentValue: 1,
+          usage: 2,
+          percentage: 50,
+          nextResetTime: Date.now() + 3600_000,
+        },
+        {
+          type: "TOKENS_LIMIT",
+          unit: 6,
+          number: 1,
+          currentValue: 2,
+          usage: 4,
+          percentage: 50,
+          nextResetTime: Date.now() + 86400_000,
+        },
+      ],
+    },
+  });
+  assert.equal(quota.hasPlan, true);
+  assert.equal(quota.windows.length, 2);
+  assert.equal(quota.windows[0].label, "5 小时窗口");
+  assert.equal(quota.windows[0].remaining, 1);
+  assert.equal(quota.windows[1].label, "本周窗口");
+});
+
+test("MiMo balance, plan and empty usage keep zero values", () => {
+  const balance = shapeMimoBalance({
+    object: "balance",
+    is_available: false,
+    balance_infos: [
+      {
+        currency: "CNY",
+        cash_balance: "0.00",
+        gift_balance: "0.00",
+        frozen_balance: "0.00",
+        credit_limit: "0.00",
+        credit_available: "0.00",
+        total_available: "0.00",
+      },
+    ],
+  });
+  assert.equal(balance.total, 0);
+  assert.equal(balance.cash, 0);
+  assert.equal(balance.isAvailable, false);
+
+  const plan = shapeMimoPlan({
+    object: "token_plan",
+    plan_code: "pro",
+    period: { start_at: "2026-09-21 23:59:59", end_at: "2027-09-21 23:59:59" },
+    quota: { total_credits: 100, used_credits: 25, remaining_credits: 75 },
+    auto_renew: false,
+  });
+  assert.equal(plan.total, 100);
+  assert.equal(plan.used, 25);
+  assert.equal(plan.remaining, 75);
+  assert.equal(plan.percent, 25);
+
+  const usage = shapeMimoUsage({ object: "list", data: [] });
+  assert.equal(usage.cost, 0);
+  assert.equal(usage.tokens, 0);
+  assert.equal(usage.requests, 0);
+  assert.equal(usage.rows, 0);
+});
+
+test("MiMo daily usage sums model and plugin rows", () => {
+  const usage = shapeMimoUsage({
+    data: [
+      { currency: "CNY", consumed_amount: "0.012345", total_tokens: 1000, request_count: 2 },
+      { currency: "CNY", consumed_amount: "0.000500", request_count: 1 },
+    ],
+  });
+  assert.equal(usage.cost, 0.012845);
+  assert.equal(usage.tokens, 1000);
+  assert.equal(usage.requests, 3);
+  assert.equal(usage.rows, 2);
 });

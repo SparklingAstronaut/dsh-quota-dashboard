@@ -109,6 +109,36 @@ const payloads = {
       },
     ],
   },
+  glmBalance: {
+    code: 200,
+    success: true,
+    data: {
+      balance: 0,
+      availableBalance: 0,
+      rechargeAmount: 336,
+      giveAmount: 0,
+      totalSpendAmount: 336,
+      frozenBalance: 0,
+      todaySpendAmount: null,
+    },
+  },
+  glmQuota: { code: 500, success: false, msg: "当前用户没有coding plan" },
+  mimoBalance: {
+    object: "balance",
+    is_available: false,
+    balance_infos: [
+      {
+        currency: "CNY",
+        cash_balance: "0.00",
+        gift_balance: "0.00",
+        frozen_balance: "0.00",
+        credit_limit: "0.00",
+        credit_available: "0.00",
+        total_available: "0.00",
+      },
+    ],
+  },
+  mimoUsage: { object: "list", data: [] },
 };
 
 function jsonResponse(body) {
@@ -135,6 +165,10 @@ globalThis.fetch = async function (input) {
   }
   if (url.includes("opencode.ai/console/api/go/status")) return jsonResponse(payloads.goStatus);
   if (url.includes("opencode.ai/console/api/usage/models")) return jsonResponse(payloads.goUsage);
+  if (url.includes("open.bigmodel.cn/api/biz/account/query-customer-account-report")) return jsonResponse(payloads.glmBalance);
+  if (url.includes("open.bigmodel.cn/api/monitor/usage/quota/limit")) return jsonResponse(payloads.glmQuota);
+  if (url.includes("api.xiaomimimo.com/v1/platform/balance")) return jsonResponse(payloads.mimoBalance);
+  if (url.includes("api.xiaomimimo.com/v1/platform/usage/daily")) return jsonResponse(payloads.mimoUsage);
   throw new Error("unexpected URL " + url);
 };
 
@@ -155,6 +189,8 @@ function createHarness() {
       async resolve(ref) {
         if (ref === "DEEPSEEK_API_KEY") return { value: "sk-test", source: "store" };
         if (ref === "OPENCODE_GO_API_KEY") return { value: "oc_sk_test", source: "store" };
+        if (ref === "ZAI_API_KEY") return { value: "glm_test", source: "store" };
+        if (ref === "XIAOMI_API_KEY") return { value: "mimo_test", source: "store" };
         return undefined;
       },
     },
@@ -288,6 +324,17 @@ test("overview combines DeepSeek balance, official usage and Go meters", async (
   assert.equal(result.body.go.models.rows[0].source, "auto");
   assert.equal(result.body.go.models.rows[0].current, true);
   assert.equal(result.body.go.models.calibration.applied, true);
+
+  assert.equal(result.body.other.glm.configured, true);
+  assert.equal(result.body.other.glm.balance.ok, true);
+  assert.equal(result.body.other.glm.balance.available, 0);
+  assert.equal(result.body.other.glm.balance.spent, 336);
+  assert.equal(result.body.other.glm.quota.hasPlan, false);
+  assert.equal(result.body.other.mimo.configured, true);
+  assert.equal(result.body.other.mimo.balance.ok, true);
+  assert.equal(result.body.other.mimo.balance.total, 0);
+  assert.equal(result.body.other.mimo.usage.cost, 0);
+  assert.equal(result.body.other.mimo.credentials.tokenPlan, false);
 
   assert.equal(result.body.currentModel.model, "deepseek-v4.1-flash");
   assert.equal(result.body.badge.critical, true);

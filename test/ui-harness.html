@@ -101,7 +101,7 @@ window.__ModuleLoader__ = {
   const snapshotRange = snapshot.range;
   const overview = {
     ok: true,
-    build: "0.2.1",
+    build: "0.2.2",
     serverTime: Date.now(),
     range: snapshotRange,
     currentModel: snapshot.currentModel,
@@ -124,6 +124,44 @@ window.__ModuleLoader__ = {
       consoleUrl: "https://opencode.ai/console",
       usageUrl: "https://opencode.ai/console/activity/usage",
       credentials: { key: true },
+    },
+    other: {
+      glm: {
+        configured: true,
+        ok: true,
+        balance: {
+          ok: true,
+          currency: "CNY",
+          available: 0,
+          balance: 0,
+          recharge: 336,
+          gift: 0,
+          spent: 336,
+          frozen: 0,
+          today: null,
+          isAvailable: false,
+        },
+        quota: { ok: false, hasPlan: false, windows: [], error: "当前用户没有coding plan" },
+        consoleUrl: "https://open.bigmodel.cn/",
+      },
+      mimo: {
+        configured: true,
+        ok: true,
+        balance: {
+          ok: true,
+          isAvailable: false,
+          currency: "CNY",
+          cash: 0,
+          gift: 0,
+          frozen: 0,
+          creditLimit: 0,
+          creditAvailable: 0,
+          total: 0,
+        },
+        usage: { ok: true, currency: "CNY", cost: 0, costByCurrency: { CNY: 0 }, tokens: 0, requests: 0, rows: 0 },
+        plan: null,
+        consoleUrl: "https://platform.xiaomimimo.com/console/balance",
+      },
     },
     badge: snapshot.badge,
     config: {
@@ -163,7 +201,7 @@ window.__ModuleLoader__ = {
     const target = String(url);
     if (target.indexOf("/dsh-quota-dashboard/overview") === 0) return respond(overview);
     if (target.indexOf("/dsh-quota-dashboard/badge") === 0) {
-      return respond({ ok: true, build: "0.2.1", serverTime: Date.now(), currentModel: overview.currentModel, badge: overview.badge });
+      return respond({ ok: true, build: "0.2.2", serverTime: Date.now(), currentModel: overview.currentModel, badge: overview.badge });
     }
     if (target.indexOf("/dsh-quota-dashboard/config") === 0) return respond({ ok: true, config: overview.config });
     return respond({ ok: false, error: "mock 404" });
@@ -192,15 +230,30 @@ window.__ModuleLoader__ = {
     const fab = document.querySelector(".dsh-q-fab");
     if (fab && !collapsed) fab.click();
     if (expanded && fab) fab.focus();
-    if (tab === "go") {
+    const chooseTab = () => {
       const tabs = document.querySelectorAll(".dsh-q-tab");
-      if (tabs[1]) tabs[1].click();
-    }
-    if (tab === "settings") {
-      const tabs = document.querySelectorAll(".dsh-q-tab");
-      if (tabs[2]) tabs[2].click();
-    }
-  }, 120);
+      if (tab === "go" && tabs.length >= 3) {
+        tabs[1].click();
+        return;
+      }
+      if (tab === "providers") {
+        if (tabs.length < 4) {
+          window.setTimeout(chooseTab, 100);
+          return;
+        }
+        tabs[2].click();
+        return;
+      }
+      if (tab === "settings") {
+        if (tabs.length < 4) {
+          window.setTimeout(chooseTab, 100);
+          return;
+        }
+        tabs[3].click();
+      }
+    };
+    chooseTab();
+  }, 700);
 })();
 </script>
 </body>
