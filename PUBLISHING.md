@@ -115,13 +115,13 @@ dsh-plugin
    按仓库 `contributing.md` 提 PR，把插件加到 “Usage & Billing” 分类。dshmarket 会使用同一份索引。
 
 3. **DSH 内置 Discover（可选）**  
-   如果想让别人直接加你的索引源，把 `market/index.json` 托管到 GitHub Pages 或任意 HTTPS 地址，然后对方在 **插件 → 发现 → 索引源** 添加，例如：
+   如果想让别人直接加你的索引源，把 `market/index.json` 托管到 GitHub Pages 或任意 HTTPS 地址。GitHub Pages 需要在仓库 **Settings → Pages** 里选择从 `main` 分支根目录发布，发布后地址是：
 
    ```text
-   https://bricika.github.io/dsh-quota-dashboard/index.json
+   https://bricika.github.io/dsh-quota-dashboard/market/index.json
    ```
 
-   本地验证索引格式可以先用 `market/index.json` 的内容对照 DSH 的 format 1。
+   对方在 **插件 → 发现 → 索引源** 添加这个 URL 即可。本地验证索引格式可以先用 `market/index.json` 的内容对照 DSH 的 format 1。
 
 ## 五、以后发新版本
 
