@@ -19,8 +19,8 @@ npm 的用户名不是 GitHub 用户名，需要单独注册：
 3. 或者在终端登录后执行：
 
 ```powershell
-npm login
-npm whoami
+npm login --registry https://registry.npmjs.org/
+npm whoami --registry https://registry.npmjs.org/
 ```
 
 `npm whoami` 输出的就是当前登录的 npm 用户名。
@@ -35,23 +35,17 @@ npm whoami
 
 ```powershell
 cd C:\Users\bricika\Documents\deepseek-harness\default-workspace\dsh-quota
-npm login
-npm whoami
-npm publish --dry-run
-npm publish
+npm login --registry https://registry.npmjs.org/
+npm whoami --registry https://registry.npmjs.org/
+npm publish --dry-run --registry https://registry.npmjs.org/
+npm publish --registry https://registry.npmjs.org/
 ```
 
 说明：
 
 - `--dry-run` 只打包并列出将要发布的文件，不真正上传；确认里面只有 `lib/`、`cordis.patch.yml`、`README.md`、`LICENSE` 和 `package.json`。
 - `npm publish` 默认发布公开包；如果以后改成 scoped 包（如 `@bricika/dsh-quota`），用 `npm publish --access public`。
-- 如果公司/本机把 registry 指到了镜像，发布前确认是官方 registry：
-
-```powershell
-npm config get registry
-# 应为 https://registry.npmjs.org/
-```
-
+- **本机当前 registry 是 `https://registry.npmmirror.com`（安装用的镜像），发布必须显式加 `--registry https://registry.npmjs.org/`**。镜像只读，不能发布。
 - 发布成功后，包页面是 `https://www.npmjs.com/package/dsh-quota-dashboard`。
 
 ## 三、上传到 GitHub
@@ -70,16 +64,20 @@ npm config get registry
 https://github.com/bricika/dsh-quota-dashboard.git
 ```
 
-### 2. 本地初始化并推送
+### 2. 推送本地仓库
 
-在项目目录执行：
+这个项目**已经**在本地执行过 `git init`、`git add`、`git commit`，并设置了 `origin`。你在网页创建好空仓库后，只需要：
 
 ```powershell
 cd C:\Users\bricika\Documents\deepseek-harness\default-workspace\dsh-quota
-git init -b main
-git add .
-git commit -m "Initial release v0.2.0"
-git remote add origin https://github.com/bricika/dsh-quota-dashboard.git
+git remote -v
+git push -u origin main
+```
+
+如果 GitHub 用户名不是 `bricika`，先改远程地址：
+
+```powershell
+git remote set-url origin https://github.com/<你的用户名>/dsh-quota-dashboard.git
 git push -u origin main
 ```
 
