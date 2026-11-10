@@ -186,9 +186,12 @@ window.__ModuleLoader__ = {
 
   const params = new URLSearchParams(location.search);
   const tab = params.get("tab");
+  const collapsed = params.get("collapsed") === "1";
+  const expanded = params.get("expanded") === "1";
   window.setTimeout(() => {
     const fab = document.querySelector(".dsh-q-fab");
-    if (fab) fab.click();
+    if (fab && !collapsed) fab.click();
+    if (expanded && fab) fab.focus();
     if (tab === "go") {
       const tabs = document.querySelectorAll(".dsh-q-tab");
       if (tabs[1]) tabs[1].click();
