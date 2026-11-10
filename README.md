@@ -26,7 +26,7 @@ dsh-quota-dashboard
 
 ```text
 C:\path\to\dsh-quota-dashboard
-C:\path\to\dsh-quota-dashboard-0.2.0.tgz
+C:\path\to\dsh-quota-dashboard-0.2.1.tgz
 ```
 
 ### 命令行
