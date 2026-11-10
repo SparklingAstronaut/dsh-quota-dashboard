@@ -1,0 +1,7 @@
+# dsh-quota-dashboard bundle patch.
+# Applied after dsh-base and dsh-web-app; `name` must match package.json's
+# `name`, because the loader resolves it from node_modules.
+
+- insert:
+    - id: quota-dashboard
+      name: dsh-quota-dashboard

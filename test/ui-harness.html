@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>dsh-quota-dashboard UI harness</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; overflow: hidden;
+    background: #141417; color: #e8e8ea;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    --dsw-alias-bg-layer-2: #26262a;
+    --dsw-alias-bg-layer-3: rgba(0,0,0,.22);
+    --dsw-alias-border-l2: rgba(255,255,255,.12);
+    --dsw-alias-label-primary: #f2f2f2;
+    --dsw-alias-label-secondary: #b9b9b9;
+    --dsw-alias-label-tertiary: #8d8d8d;
+    --dsw-alias-brand-primary: #4d6bfe;
+  }
+  .frame { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  .side { background: #101013; border-right: 1px solid rgba(255,255,255,.07); padding: 14px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 20px; }
+  .brand i { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg,#4d6bfe,#2dd4bf); display: block; }
+  .side .item { height: 30px; border-radius: 7px; background: rgba(255,255,255,.035); margin-bottom: 7px; }
+  .side .item:nth-child(3) { background: rgba(77,107,254,.18); border: 1px solid rgba(77,107,254,.3); }
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .top { height: 48px; border-bottom: 1px solid rgba(255,255,255,.07); display: flex; align-items: center; gap: 10px; padding: 0 18px; color: #b9b9b9; font-size: 12px; }
+  .top b { color: #f2f2f2; font-weight: 600; }
+  .chat { flex: 1; padding: 26px 8vw; overflow: hidden; }
+  .msg { max-width: 680px; margin-bottom: 18px; padding: 12px 15px; border-radius: 12px; background: #1c1c20; border: 1px solid rgba(255,255,255,.06); font-size: 13px; line-height: 1.7; color: #d7d7db; }
+  .msg.me { margin-left: auto; background: rgba(77,107,254,.12); border-color: rgba(77,107,254,.25); }
+  .composer { margin: 0 8vw 22px; height: 58px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: #1b1b1f; display: flex; align-items: center; padding: 0 16px; color: #74747c; font-size: 12px; }
+  .hint { position: fixed; left: 18px; bottom: 14px; z-index: 1; font-size: 11px; color: #5e5e66; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <aside class="side">
+    <div class="brand"><i></i><span>DeepSeek Harness</span></div>
+    <div class="item"></div><div class="item"></div><div class="item"></div><div class="item"></div><div class="item"></div>
+  </aside>
+  <main class="main">
+    <div class="top"><b>额度插件界面预览</b><span>·</span><span>dsh-quota-dashboard</span></div>
+    <div class="chat">
+      <div class="msg">这是用于检查悬浮按钮与额度面板布局的本地预览，不会请求真实接口。</div>
+      <div class="msg me">我想做一个显示调用 api 剩余额度的插件，最好有个悬浮图标，点击就能看到还剩多少。</div>
+      <div class="msg">DeepSeek 余额、官网用量和 OpenCode Go 分模型额度都会集中在右侧面板里。</div>
+    </div>
+    <div class="composer">给 DeepSeek Harness 发送消息…</div>
+  </main>
+</div>
+<div class="hint">dsh-quota-dashboard UI harness · mock data</div>
+
+<script>
+window.__quotaHarness = { entry: null };
+window.__ModuleLoader__ = {
+  load(entry) { window.__quotaHarness.entry = entry; },
+};
+</script>
+<script src="../lib/client.js"></script>
+<script>
+(async function () {
+  const snapshot = await fetch("/build/quota-snapshot.json").then((response) => response.json());
+  const goModels = JSON.parse(JSON.stringify(snapshot.goModels));
+  const dsModel = goModels.rows.find((row) => row.id === "deepseek-v4.1-flash");
+  if (dsModel) {
+    dsModel.limit = 80;
+    dsModel.remaining = 0;
+    dsModel.over = true;
+    dsModel.percent = 100;
+    dsModel.source = "auto";
+    dsModel.calibrated = true;
+    dsModel.calibration = {
+      rawEstimate: 83.49,
+      candidate: 80,
+      expectedPlan: 60.12,
+      error: 2.54,
+      errorRatio: 0.044,
+      confidence: "high",
+      share: 0.999,
+      periodScale: 1,
+    };
+  }
+  goModels.calibration = {
+    applied: true,
+    model: "deepseek-v4.1-flash",
+    rawEstimate: 83.49,
+    candidate: 80,
+    expectedPlan: 60.12,
+    error: 2.54,
+    errorRatio: 0.044,
+    confidence: "high",
+    share: 0.999,
+    periodScale: 1,
+  };
+  goModels.periodCost = 81.44;
+  goModels.current = dsModel ?? goModels.current;
+  goModels.configured = goModels.rows.filter((row) => row.configured);
+  goModels.unconfigured = goModels.rows.filter((row) => !row.configured);
+  const snapshotRange = snapshot.range;
+  const overview = {
+    ok: true,
+    build: "0.2.0",
+    serverTime: Date.now(),
+    range: snapshotRange,
+    currentModel: snapshot.currentModel,
+    deepseek: {
+      balance: snapshot.deepseekBalance,
+      summary: snapshot.platformSummary,
+      usage: snapshot.deepseekUsage,
+      bonusByCurrency: { CNY: 0 },
+      credentials: { apiKey: true, account: true },
+      account: {
+        loggedIn: true,
+        origin: "https://platform.deepseek.com",
+        usageUrl: "https://platform.deepseek.com/usage",
+        userId: null,
+      },
+    },
+    go: {
+      status: snapshot.goStatus,
+      models: goModels,
+      consoleUrl: "https://opencode.ai/console",
+      usageUrl: "https://opencode.ai/console/activity/usage",
+      credentials: { key: true },
+    },
+    badge: snapshot.badge,
+    config: {
+      refreshMinutes: 5,
+      fabMode: "both",
+      deepseekBaseUrl: "https://api.deepseek.com",
+      deepseekUsage: true,
+      goUsage: true,
+      autoCalibrate: true,
+      modelQuotas: {
+        "deepseek-v4.1-flash": 100,
+        "glm-5.3-flash": 60,
+        "mimo-v2.6-flash": 60,
+      },
+      modelQuotaOverrides: {},
+      autoQuotas: {
+        "deepseek-v4.1-flash": {
+          limit: 80,
+          calibratedAt: Date.now() - 6 * 60 * 1000,
+          periodStart: "2026-10-14T05:35:13.000Z",
+        },
+      },
+      focusModels: ["deepseek-v4.1-flash", "glm-5.3-flash", "mimo-v2.6-flash"],
+    },
+  };
+
+  function respond(body) {
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () => body,
+      text: async () => JSON.stringify(body),
+    });
+  }
+
+  window.fetch = function (url) {
+    const target = String(url);
+    if (target.indexOf("/dsh-quota-dashboard/overview") === 0) return respond(overview);
+    if (target.indexOf("/dsh-quota-dashboard/badge") === 0) {
+      return respond({ ok: true, build: "0.2.0", serverTime: Date.now(), currentModel: overview.currentModel, badge: overview.badge });
+    }
+    if (target.indexOf("/dsh-quota-dashboard/config") === 0) return respond({ ok: true, config: overview.config });
+    return respond({ ok: false, error: "mock 404" });
+  };
+
+  const entry = window.__quotaHarness.entry;
+  if (!entry) {
+    document.body.insertAdjacentHTML("beforeend", "<pre style='color:#f87171;position:fixed;left:20px;top:20px'>client bundle did not register</pre>");
+    return;
+  }
+  const mod = entry.factory(() => { throw new Error("no require in harness"); });
+  const cleanups = [];
+  mod.apply({
+    effect(fn) {
+      const cleanup = fn();
+      if (typeof cleanup === "function") cleanups.push(cleanup);
+      return () => {};
+    },
+  });
+
+  const params = new URLSearchParams(location.search);
+  const tab = params.get("tab");
+  window.setTimeout(() => {
+    const fab = document.querySelector(".dsh-q-fab");
+    if (fab) fab.click();
+    if (tab === "go") {
+      const tabs = document.querySelectorAll(".dsh-q-tab");
+      if (tabs[1]) tabs[1].click();
+    }
+    if (tab === "settings") {
+      const tabs = document.querySelectorAll(".dsh-q-tab");
+      if (tabs[2]) tabs[2].click();
+    }
+  }, 120);
+})();
+</script>
+</body>
+</html>

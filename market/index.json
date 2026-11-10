@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Quota Dashboard",
+    "zh": "DSH 额度面板"
+  },
+  "description": {
+    "en": "DeepSeek API balance and official usage, plus OpenCode Go monthly and per-model quota with account-aware calibration.",
+    "zh": "DeepSeek 官方 API 余额与官网用量，OpenCode Go 月度与分模型额度，并按账户实际额度自动校准。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-quota-dashboard",
+      "title": {
+        "en": "Quota Dashboard",
+        "zh": "额度面板"
+      },
+      "description": {
+        "en": "A right-edge quota pill and drawer for DeepSeek API balance, official usage charts, and OpenCode Go monthly/per-model quota.",
+        "zh": "右侧额度悬浮胶囊与面板：DeepSeek 余额、官网用量图，OpenCode Go 总额度与分模型额度。"
+      },
+      "author": "bricika",
+      "homepage": "https://github.com/bricika/dsh-quota-dashboard#readme",
+      "repository": {
+        "url": "https://github.com/bricika/dsh-quota-dashboard"
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1794278463,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
