@@ -28,7 +28,7 @@ dsh-quota-dashboard
 
 ```text
 C:\path\to\dsh-quota-dashboard
-C:\path\to\dsh-quota-dashboard-0.2.3.tgz
+C:\path\to\dsh-quota-dashboard-0.2.4.tgz
 ```
 
 ### 命令行
@@ -47,14 +47,14 @@ dsh plugin --profile desktop add C:\path\to\dsh-quota-dashboard
 
 ## 使用
 
-- 悬浮按钮默认只显示一个图标；鼠标移到图标上展开为 `¥余额 · Go 百分比`，点击打开面板。
+- 悬浮按钮默认只显示一个图标；鼠标移到图标上展开为**当前会话模型**的额度（Go 显示剩余美元，DeepSeek / GLM / MiMo 显示余额），点击打开面板并自动切到对应标签。
 - 悬浮胶囊默认在右侧、权限审批盾牌上方；红色表示需要关注。
 - 点击打开面板；`Esc`、右上角 ×、或点击面板外关闭。
 - **DeepSeek** 标签：余额卡（余额 / 累计消费左右并排）+ 用量卡。日期范围和金额 / Tokens 切换都在用量卡顶部。
 - **OpenCode Go** 标签：官方用量池在顶部，下面是 5 小时 / 本周窗口和三个分模型卡片；当前模型带「当前」徽标，自动校准的模型带「自动校准」。
 - **GLM** 标签：余额卡 + 用量卡（金额 / Tokens 图表，3 / 7 / 30 天或自定义）。GLM 官方 API 只返回累计消费，不返回按日用量；插件从本次运行起按天记录累计消费差，历史会逐步积累。开通 Coding Plan 后还会显示 5 小时 / 周窗口。
 - **MiMo** 标签：余额卡 + 用量卡（金额 / Tokens 图表，3 / 7 / 30 天或自定义），数据来自 MiMo 官方日用量接口；有 Token Plan 时追加 credits 进度。
-- **设置**：自动刷新、悬浮按钮显示内容、是否读取官网用量 / 分模型用量、自动校准、DeepSeek API 地址、三个模型的手动额度覆盖。凭据状态会额外列出已配置的 GLM / MiMo Key。
+- **设置**：自动刷新、是否读取官网用量 / 分模型用量、自动校准、DeepSeek API 地址、三个模型的手动额度覆盖。凭据状态会额外列出已配置的 GLM / MiMo Key。
 
 ## 数据来源
 
