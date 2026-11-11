@@ -15,8 +15,9 @@
 npm 的用户名不是 GitHub 用户名，需要单独注册：
 
 1. 打开 <https://www.npmjs.com/signup> 注册；注册时填的 **Username** 就是 npm 用户名。
-2. 登录后点右上角头像 → **Profile**，地址栏里的 `https://www.npmjs.com/~<username>` 就是用户名。
-3. 或者在终端登录后执行：
+2. 注册后先完成邮箱验证；建议顺手开启 2FA（发布时可能要输入一次性验证码）。
+3. 登录后点右上角头像 → **Profile**，地址栏里的 `https://www.npmjs.com/~<username>` 就是用户名。
+4. 或者在终端登录后执行：
 
 ```powershell
 npm login --registry https://registry.npmjs.org/
@@ -47,12 +48,19 @@ npm publish --registry https://registry.npmjs.org/
 - `npm publish` 默认发布公开包；如果以后改成 scoped 包（如 `@bricika/dsh-quota`），用 `npm publish --access public`。
 - **本机当前 registry 是 `https://registry.npmmirror.com`（安装用的镜像），发布必须显式加 `--registry https://registry.npmjs.org/`**。镜像只读，不能发布。
 - 发布成功后，包页面是 `https://www.npmjs.com/package/dsh-quota-dashboard`。
+- 复查版本：
+
+```powershell
+npm view dsh-quota-dashboard version --registry https://registry.npmjs.org/
+```
 
 ## 三、上传到 GitHub
 
 这台机器有 Git，但没有 GitHub CLI（`gh`）。用网页建仓库 + Git 命令推送即可。
 
 ### 1. 网页创建仓库
+
+> **不要走 GitHub 侧栏的 Projects → Create project。** 那个对话框里的 Team planning / Kanban / Feature release / Bug tracker 是**项目板模板**，不是代码仓库；直接点 × 关掉。发布插件请用右上角 **+ → New repository**。
 
 1. 登录 <https://github.com>。
 2. 右上角 **+** → **New repository**。
@@ -82,6 +90,15 @@ git push -u origin main
 ```
 
 第一次 `git push` 会弹出 GitHub 登录窗口（Git Credential Manager）；按提示在浏览器登录即可。GitHub 不接受账号密码直接推送；如果窗口没弹出，可以装 GitHub CLI 后 `gh auth login`，或使用 Personal Access Token。
+
+推送完成后打 tag 并推送：
+
+```powershell
+git tag v0.2.5
+git push origin v0.2.5
+```
+
+然后在仓库 **Releases → Draft a new release** 选择 `v0.2.5` 发布。
 
 ### 3. 给仓库加 topic
 
