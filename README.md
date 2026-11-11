@@ -9,8 +9,8 @@ DeepSeek Harness 的额度悬浮面板。右侧边缘有一个小胶囊，点开
 - **DeepSeek 官网用量**：近 3 / 7 / 30 天或自定义日期，本地自然日聚合的金额与 Tokens 柱状图，可切换金额 / Tokens；包含请求数、日均消耗、模型明细、API Key 拆分；
 - **OpenCode Go**：官方月度用量池、5 小时 / 本周窗口、重置时间、剩余金额；
 - **Go 分模型额度**：DeepSeek V4.1 Flash、GLM-5.3 Flash、MiMo V2.6 Flash 的已用 / 剩余，并标出当前会话使用的模型；
-- **GLM / 智谱**：账户余额、累计消费、Coding Plan 5 小时 / 周窗口（未订阅时显示余额）；
-- **小米 MiMo**：余额（现金 / 赠金）、Token Plan credits、近 7 天用量。
+- **GLM / 智谱**：账户余额、累计消费、Coding Plan 5 小时 / 周窗口；官方不提供按日用量，插件本地按天采样并画图；
+- **小米 MiMo**：余额（现金 / 赠金）、Token Plan credits、近 3 / 7 / 30 天用量与金额图表。
 
 > 这是 **DeepSeek Harness（DSH）** 插件，不是 OpenCode 插件。OpenCode 有独立的插件 API；详见下方「与 OpenCode 的关系」。
 
@@ -28,7 +28,7 @@ dsh-quota-dashboard
 
 ```text
 C:\path\to\dsh-quota-dashboard
-C:\path\to\dsh-quota-dashboard-0.2.2.tgz
+C:\path\to\dsh-quota-dashboard-0.2.3.tgz
 ```
 
 ### 命令行
@@ -52,7 +52,8 @@ dsh plugin --profile desktop add C:\path\to\dsh-quota-dashboard
 - 点击打开面板；`Esc`、右上角 ×、或点击面板外关闭。
 - **DeepSeek** 标签：余额卡（余额 / 累计消费左右并排）+ 用量卡。日期范围和金额 / Tokens 切换都在用量卡顶部。
 - **OpenCode Go** 标签：官方用量池在顶部，下面是 5 小时 / 本周窗口和三个分模型卡片；当前模型带「当前」徽标，自动校准的模型带「自动校准」。
-- **GLM / MiMo** 标签：两家各一张卡，显示余额、累计消费或近 7 天用量；GLM 有 Coding Plan 时追加 5 小时 / 周窗口，MiMo 有 Token Plan 时追加 credits 进度。
+- **GLM** 标签：余额卡 + 用量卡（金额 / Tokens 图表，3 / 7 / 30 天或自定义）。GLM 官方 API 只返回累计消费，不返回按日用量；插件从本次运行起按天记录累计消费差，历史会逐步积累。开通 Coding Plan 后还会显示 5 小时 / 周窗口。
+- **MiMo** 标签：余额卡 + 用量卡（金额 / Tokens 图表，3 / 7 / 30 天或自定义），数据来自 MiMo 官方日用量接口；有 Token Plan 时追加 credits 进度。
 - **设置**：自动刷新、悬浮按钮显示内容、是否读取官网用量 / 分模型用量、自动校准、DeepSeek API 地址、三个模型的手动额度覆盖。凭据状态会额外列出已配置的 GLM / MiMo Key。
 
 ## 数据来源
@@ -67,6 +68,7 @@ dsh plugin --profile desktop add C:\path\to\dsh-quota-dashboard
 | OpenCode Go 本期标价用量 | `GET https://opencode.ai/console/api/activity/go?range=mtd` | 同上 |
 | GLM 账户余额 | `GET https://open.bigmodel.cn/api/biz/account/query-customer-account-report` | `ZAI_API_KEY` / `ZHIPU_API_KEY` / `GLM_API_KEY` |
 | GLM Coding Plan 窗口 | `GET https://open.bigmodel.cn/api/monitor/usage/quota/limit` | 同上；未订阅时返回 `hasPlan:false` |
+| GLM 按日用量 | 官方不提供；插件把累计消费按天采样到 `glm-history.json` | 同上 |
 | MiMo 账户余额 | `GET https://api.xiaomimimo.com/v1/platform/balance` | `XIAOMI_API_KEY` / `MIMO_API_KEY` |
 | MiMo Token Plan | `GET https://token-plan-cn.xiaomimimo.com/v1/platform/token_plan` | `XIAOMI_TOKEN_PLAN_API_KEY`（`tp-`） |
 | MiMo 近 7 天用量 | `GET https://api.xiaomimimo.com/v1/platform/usage/daily?start_date=…&end_date=…` | 同余额 Key |

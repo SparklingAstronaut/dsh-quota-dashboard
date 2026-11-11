@@ -1,6 +1,6 @@
 {
   "name": "dsh-quota-dashboard",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "DeepSeek Harness 额度面板：DeepSeek 官方 API 余额与官网用量、OpenCode Go 总额度与分模型自动校准。",
   "type": "module",
   "license": "MIT",

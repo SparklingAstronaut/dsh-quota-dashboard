@@ -101,7 +101,7 @@ window.__ModuleLoader__ = {
   const snapshotRange = snapshot.range;
   const overview = {
     ok: true,
-    build: "0.2.2",
+    build: "0.2.3",
     serverTime: Date.now(),
     range: snapshotRange,
     currentModel: snapshot.currentModel,
@@ -142,6 +142,23 @@ window.__ModuleLoader__ = {
           isAvailable: false,
         },
         quota: { ok: false, hasPlan: false, windows: [], error: "当前用户没有coding plan" },
+        usage: {
+          ok: true,
+          currency: "CNY",
+          days: 7,
+          cost: 0,
+          costByCurrency: { CNY: 0 },
+          tokens: 0,
+          requests: 0,
+          sampling: true,
+          daily: ["2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11"].map((date) => ({
+            date,
+            cost: 0,
+            costByCurrency: { CNY: 0 },
+            tokens: 0,
+            requests: 0,
+          })),
+        },
         consoleUrl: "https://open.bigmodel.cn/",
       },
       mimo: {
@@ -158,7 +175,22 @@ window.__ModuleLoader__ = {
           creditAvailable: 0,
           total: 0,
         },
-        usage: { ok: true, currency: "CNY", cost: 0, costByCurrency: { CNY: 0 }, tokens: 0, requests: 0, rows: 0 },
+        usage: {
+          ok: true,
+          currency: "CNY",
+          days: 7,
+          cost: 0,
+          costByCurrency: { CNY: 0 },
+          tokens: 0,
+          requests: 0,
+          daily: ["2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11"].map((date) => ({
+            date,
+            cost: 0,
+            costByCurrency: { CNY: 0 },
+            tokens: 0,
+            requests: 0,
+          })),
+        },
         plan: null,
         consoleUrl: "https://platform.xiaomimimo.com/console/balance",
       },
@@ -201,7 +233,7 @@ window.__ModuleLoader__ = {
     const target = String(url);
     if (target.indexOf("/dsh-quota-dashboard/overview") === 0) return respond(overview);
     if (target.indexOf("/dsh-quota-dashboard/badge") === 0) {
-      return respond({ ok: true, build: "0.2.2", serverTime: Date.now(), currentModel: overview.currentModel, badge: overview.badge });
+      return respond({ ok: true, build: "0.2.3", serverTime: Date.now(), currentModel: overview.currentModel, badge: overview.badge });
     }
     if (target.indexOf("/dsh-quota-dashboard/config") === 0) return respond({ ok: true, config: overview.config });
     return respond({ ok: false, error: "mock 404" });
@@ -231,26 +263,16 @@ window.__ModuleLoader__ = {
     if (fab && !collapsed) fab.click();
     if (expanded && fab) fab.focus();
     const chooseTab = () => {
-      const tabs = document.querySelectorAll(".dsh-q-tab");
-      if (tab === "go" && tabs.length >= 3) {
-        tabs[1].click();
+      const labels = { go: "Go", glm: "GLM", mimo: "MiMo", settings: "设置" };
+      const label = labels[tab];
+      if (!label) return;
+      const tabs = [...document.querySelectorAll(".dsh-q-tab")];
+      const target = tabs.find((item) => item.textContent.trim() === label);
+      if (!target) {
+        window.setTimeout(chooseTab, 100);
         return;
       }
-      if (tab === "providers") {
-        if (tabs.length < 4) {
-          window.setTimeout(chooseTab, 100);
-          return;
-        }
-        tabs[2].click();
-        return;
-      }
-      if (tab === "settings") {
-        if (tabs.length < 4) {
-          window.setTimeout(chooseTab, 100);
-          return;
-        }
-        tabs[3].click();
-      }
+      target.click();
     };
     chooseTab();
   }, 700);

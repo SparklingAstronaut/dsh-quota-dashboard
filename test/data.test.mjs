@@ -13,6 +13,7 @@ import {
   shapeDeepSeekBalance,
   shapeDeepSeekUsage,
   shapeGlmBalance,
+  shapeGlmHistory,
   shapeGlmQuota,
   shapeGoModels,
   shapeGoStatus,
@@ -599,12 +600,40 @@ test("MiMo balance, plan and empty usage keep zero values", () => {
 test("MiMo daily usage sums model and plugin rows", () => {
   const usage = shapeMimoUsage({
     data: [
-      { currency: "CNY", consumed_amount: "0.012345", total_tokens: 1000, request_count: 2 },
-      { currency: "CNY", consumed_amount: "0.000500", request_count: 1 },
+      { date: "2026-11-10", currency: "CNY", consumed_amount: "0.012345", total_tokens: 1000, request_count: 2 },
+      { date: "2026-11-10", currency: "CNY", consumed_amount: "0.000500", request_count: 1 },
+      { date: "2026-11-11", currency: "CNY", consumed_amount: "0.100000", total_tokens: 500, request_count: 1 },
     ],
   });
-  assert.equal(usage.cost, 0.012845);
-  assert.equal(usage.tokens, 1000);
-  assert.equal(usage.requests, 3);
-  assert.equal(usage.rows, 2);
+  assert.equal(usage.cost, 0.112845);
+  assert.equal(usage.tokens, 1500);
+  assert.equal(usage.requests, 4);
+  assert.equal(usage.rows, 3);
+  assert.equal(usage.daily.length, 2);
+  assert.equal(usage.daily[0].date, "2026-11-10");
+  assert.equal(usage.daily[0].cost, 0.012845);
+  assert.equal(usage.daily[1].requests, 1);
+});
+
+test("GLM local history turns cumulative spend into daily bars", () => {
+  const range = { days: 3, start: START, tzSec: TZ };
+  const day1 = dateKeyFromSec(START, TZ);
+  const day2 = dateKeyFromSec(START + DAY, TZ);
+  const day3 = dateKeyFromSec(START + 2 * DAY, TZ);
+  const usage = shapeGlmHistory(
+    {
+      days: {
+        [day1]: { spent: 336, firstSpent: 336 },
+        [day2]: { spent: 340, firstSpent: 336 },
+        [day3]: { spent: 341, firstSpent: 336 },
+      },
+    },
+    range,
+  );
+  assert.equal(usage.days, 3);
+  assert.equal(usage.daily.length, 3);
+  assert.equal(usage.daily[0].cost, 0);
+  assert.equal(usage.daily[1].cost, 4);
+  assert.equal(usage.daily[2].cost, 1);
+  assert.equal(usage.cost, 5);
 });
