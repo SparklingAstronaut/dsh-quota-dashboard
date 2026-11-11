@@ -3,7 +3,7 @@
 这个包已经按公开发布整理好：
 
 - npm 包名：`dsh-quota-dashboard`（已查过，当前可用）
-- 版本：`0.2.4`
+- 版本：`0.2.5`
 - GitHub 仓库（预设）：`https://github.com/bricika/dsh-quota-dashboard`
 - 许可证：MIT
 - 已移除 `private`，补了 `author` / `repository` / `homepage` / `bugs` / `engines`
@@ -97,8 +97,8 @@ dsh-plugin
 
 仓库页面 → **Releases** → **Draft a new release**：
 
-- Tag：`v0.2.4`
-- Title：`v0.2.4`
+- Tag：`v0.2.5`
+- Title：`v0.2.5`
 - 说明里写：首个公开版本，DeepSeek 余额/用量 + OpenCode Go 自动校准。
 - 发布。
 
@@ -146,4 +146,4 @@ npm publish
 - [ ] `README.md` 的安装命令是 `dsh plugin --profile desktop add dsh-quota-dashboard`
 - [ ] GitHub 仓库是 Public，已加 `dsh-plugin` topic
 - [ ] 没有把 `.credentials.yaml`、API Key、`build/` 里的个人数据提交进仓库
-- [ ] 已建 `v0.2.4` Release
+- [ ] 已建 `v0.2.5` Release
