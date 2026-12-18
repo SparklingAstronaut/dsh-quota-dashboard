@@ -64,50 +64,19 @@ const payloads = {
       },
     ],
   },
-  goStatus: {
-    subscriberUserId: "user_test",
-    product: "go",
-    renewalProduct: "go",
-    cancelAtPeriodEnd: false,
-    access: {
-      startsAt: "2026-10-14T05:35:13.000Z",
-      endsAt: "2026-11-14T05:35:13.000Z",
-      cancelAtPeriodEnd: false,
-      meters: {
-        fiveHour: {
-          startsAt: "2026-11-09T02:12:01.000Z",
-          resetsAt: "2026-11-09T07:12:01.000Z",
-          limitMicroCents: "1200000000",
-          usedMicroCents: "12000000",
-        },
-        week: {
-          startsAt: "2026-11-09T00:00:00.000Z",
-          resetsAt: "2026-11-16T00:00:00.000Z",
-          limitMicroCents: "3000000000",
-          usedMicroCents: "12000000",
-        },
-        month: {
-          resetsAt: "2026-11-14T05:35:13.000Z",
-          limitMicroCents: "6000000000",
-          usedMicroCents: "5700000000",
-        },
-      },
+  goUsageOfficial: {
+    usage: {
+      rolling: { percent: 40, status: "ok", resetsAt: "2026-11-09T07:12:01.000Z" },
+      weekly: { percent: 70, status: "ok", resetsAt: "2026-11-16T00:00:00.000Z" },
+      monthly: { percent: 95, status: "ok", resetsAt: "2026-12-14T05:35:13.000Z" },
     },
   },
-  goUsage: {
-    items: [
-      {
-        model: "deepseek-v4.1-flash",
-        provider: "opencode-go",
-        totalRequests: "10",
-        totalInputTokens: "100",
-        totalOutputTokens: "20",
-        totalCacheReadTokens: "1000",
-        totalCacheWrite5mTokens: "0",
-        totalCacheWrite1hTokens: "0",
-        totalCostMicroCents: "7968228366",
-      },
-    ],
+  goUsageMalformed: {
+    usage: {
+      rolling: { percent: 40, status: "ok", resetsAt: "2026-11-09T07:12:01.000Z" },
+      weekly: { percent: 150, status: "ok", resetsAt: "2026-11-16T00:00:00.000Z" },
+      monthly: { percent: 95, status: "ok", resetsAt: "2026-12-14T05:35:13.000Z" },
+    },
   },
   glmBalance: {
     code: 200,
@@ -151,8 +120,10 @@ function jsonResponse(body) {
   };
 }
 
-globalThis.fetch = async function (input) {
+const requests = [];
+globalThis.fetch = async function (input, init) {
   const url = String(input);
+  requests.push({ url, headers: init?.headers ?? {} });
   if (url.includes("api.deepseek.com/user/balance")) return jsonResponse(payloads.balance);
   if (url.includes("/api/v0/users/get_user_summary")) {
     return jsonResponse({ code: 0, msg: "", data: { biz_code: 0, biz_msg: "", biz_data: payloads.summary } });
@@ -163,8 +134,7 @@ globalThis.fetch = async function (input) {
   if (url.includes("/api/v0/usage/by_api_key/cost")) {
     return jsonResponse({ code: 0, msg: "", data: { biz_code: 0, biz_msg: "", biz_data: payloads.cost } });
   }
-  if (url.includes("opencode.ai/console/api/go/status")) return jsonResponse(payloads.goStatus);
-  if (url.includes("opencode.ai/console/api/usage/models")) return jsonResponse(payloads.goUsage);
+  if (url === "https://opencode.ai/inference/go/v1/usage") return jsonResponse(payloads.goUsageOfficial);
   if (url.includes("open.bigmodel.cn/api/biz/account/query-customer-account-report")) return jsonResponse(payloads.glmBalance);
   if (url.includes("open.bigmodel.cn/api/monitor/usage/quota/limit")) return jsonResponse(payloads.glmQuota);
   if (url.includes("api.xiaomimimo.com/v1/platform/balance")) return jsonResponse(payloads.mimoBalance);
@@ -314,16 +284,35 @@ test("overview combines DeepSeek balance, official usage and Go meters", async (
   assert.equal(result.body.deepseek.usage.models[0].model, "deepseek-flash");
 
   assert.equal(result.body.go.status.ok, true);
+  assert.equal(result.body.go.status.source, "usage-api");
   assert.equal(result.body.go.status.product, "go");
-  assert.equal(result.body.go.status.month.limit, 60);
-  assert.equal(result.body.go.status.month.remaining, 3);
-  assert.equal(result.body.go.models.ok, true);
-  assert.equal(result.body.go.models.rows.length, 3);
-  assert.equal(result.body.go.models.rows[0].id, "deepseek-v4.1-flash");
-  assert.equal(result.body.go.models.rows[0].limit, 80);
-  assert.equal(result.body.go.models.rows[0].source, "auto");
-  assert.equal(result.body.go.models.rows[0].current, true);
-  assert.equal(result.body.go.models.calibration.applied, true);
+  assert.equal(result.body.go.status.productLabel, "OpenCode Go");
+  assert.equal(result.body.go.status.priceLabel, "");
+  assert.equal(result.body.go.status.month.limit, null);
+  assert.equal(result.body.go.status.month.used, null);
+  assert.equal(result.body.go.status.month.remaining, null);
+  assert.equal(result.body.go.status.month.percent, 95);
+  assert.equal(result.body.go.status.month.rawPercent, 95);
+  assert.equal(result.body.go.status.month.status, "ok");
+  assert.equal(result.body.go.status.month.resetsAt, "2026-12-14T05:35:13.000Z");
+  assert.equal(result.body.go.status.meters.rolling.percent, 40);
+  assert.equal(result.body.go.status.meters.rolling.resetsAt, "2026-11-09T07:12:01.000Z");
+  assert.equal(result.body.go.status.meters.weekly.percent, 70);
+  assert.equal(result.body.go.status.meters.weekly.resetsAt, "2026-11-16T00:00:00.000Z");
+  assert.deepEqual(result.body.go.status.month, result.body.go.status.meters.monthly);
+  assert.deepEqual(result.body.go.models, {
+    ok: true,
+    skipped: true,
+    rows: [],
+    configured: [],
+    unconfigured: [],
+  });
+  const goRequests = requests.filter((item) => item.url.includes("opencode.ai"));
+  assert.deepEqual(
+    goRequests.map((item) => item.url),
+    ["https://opencode.ai/inference/go/v1/usage"],
+  );
+  assert.equal(goRequests[0].headers.authorization, "Bearer oc_sk_test");
 
   assert.equal(result.body.other.glm.configured, true);
   assert.equal(result.body.other.glm.balance.ok, true);
@@ -348,7 +337,36 @@ test("badge is a light response without usage rows", async () => {
   assert.equal(result.body.ok, true);
   assert.equal(result.body.badge.deepseek.balance, -0.01);
   assert.equal(result.body.badge.go.percent, 95);
+  assert.equal(result.body.badge.go.remaining, null);
   assert.equal(result.body.badge.critical, true);
+});
+
+test("overview surfaces malformed official Go usage as an error instead of faking model rows", async () => {
+  const original = payloads.goUsageOfficial;
+  payloads.goUsageOfficial = payloads.goUsageMalformed;
+  try {
+    const refreshed = await call("/dsh-quota-dashboard/refresh", { method: "POST", body: {} });
+    assert.equal(refreshed.status, 200);
+    const result = await call("/dsh-quota-dashboard/overview", {
+      url: `/dsh-quota-dashboard/overview?range=7d&tz=${TZ}`,
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.ok, true);
+    assert.equal(result.body.go.status.ok, false);
+    assert.equal(result.body.go.status.code, "error");
+    assert.match(result.body.go.status.error, /weekly\.percent 非法/);
+    assert.equal(result.body.go.status.month, undefined);
+    assert.equal(result.body.go.models.ok, false);
+    assert.equal(result.body.go.models.skipped, undefined);
+    assert.equal(result.body.go.models.code, result.body.go.status.code);
+    assert.equal(result.body.go.models.error, result.body.go.status.error);
+    assert.equal(result.body.go.models.rows, undefined);
+    assert.equal(result.body.badge.go.ok, false);
+    assert.equal(result.body.badge.go.percent, null);
+  } finally {
+    payloads.goUsageOfficial = original;
+    await call("/dsh-quota-dashboard/refresh", { method: "POST", body: {} });
+  }
 });
 
 test("config can be read and updated", async () => {
