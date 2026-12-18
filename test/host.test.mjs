@@ -351,6 +351,56 @@ test("badge is a light response without usage rows", async () => {
   assert.equal(result.body.badge.critical, true);
 });
 
+test("overview picks the funded wallet when balance falls back to the platform summary", async () => {
+  const originalFetch = globalThis.fetch;
+  const summary = {
+    normal_wallets: [
+      { currency: "USD", balance: "0.00", token_estimation: "0" },
+      { currency: "CNY", balance: "50.49", token_estimation: "0" },
+    ],
+    bonus_wallets: [],
+    total_costs: [
+      { currency: "USD", amount: "0.00" },
+      { currency: "CNY", amount: "88.00" },
+    ],
+  };
+  globalThis.fetch = async function (input, init) {
+    const url = String(input);
+    if (url.includes("api.deepseek.com/user/balance")) {
+      return {
+        ok: false,
+        status: 503,
+        headers: { get: () => "application/json" },
+        text: async () => "service unavailable",
+        json: async () => ({}),
+      };
+    }
+    if (url.includes("/api/v0/users/get_user_summary")) {
+      return jsonResponse({ code: 0, msg: "", data: { biz_code: 0, biz_msg: "", biz_data: summary } });
+    }
+    return originalFetch(input, init);
+  };
+  try {
+    const result = await call("/dsh-quota-dashboard/overview", {
+      url: `/dsh-quota-dashboard/overview?range=7d&tz=${TZ}&force=1`,
+    });
+    assert.equal(result.status, 200);
+    const balance = result.body.deepseek.balance;
+    assert.equal(balance.ok, true);
+    assert.equal(balance.source, "platform");
+    assert.equal(balance.primary.currency, "CNY");
+    assert.equal(balance.primary.total, 50.49);
+    assert.equal(balance.isAvailable, true);
+    assert.deepEqual(balance.infos.map((info) => info.currency), ["USD", "CNY"]);
+    assert.equal(result.body.badge.deepseek.balance, 50.49);
+    assert.equal(result.body.badge.deepseek.currency, "CNY");
+    assert.equal(result.body.badge.deepseek.available, true);
+    assert.equal(result.body.badge.deepseekCritical, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("config can be read and updated", async () => {
   const before = await call("/dsh-quota-dashboard/config");
   assert.equal(before.status, 200);

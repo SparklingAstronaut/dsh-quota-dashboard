@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import * as data from "../lib/data.js";
 import {
   calibrateGoModels,
   clampTz,
@@ -232,6 +233,76 @@ test("DeepSeek balance and platform summary shapes", () => {
   assert.equal(balance.isAvailable, false);
   assert.equal(balance.primary.total, -0.01);
   assert.equal(balance.primary.granted, 0);
+});
+
+function rawBalance(infos, isAvailable = true) {
+  return {
+    is_available: isAvailable,
+    balance_infos: infos.map((info) => ({
+      currency: info.currency,
+      total_balance: info.total,
+      granted_balance: info.granted ?? "0.00",
+      topped_up_balance: info.toppedUp ?? info.total,
+    })),
+  };
+}
+
+const USD_ZERO = { currency: "USD", total: "0.00", granted: "0.00", toppedUp: "0.00" };
+const CNY_FUNDED = { currency: "CNY", total: "50.49", granted: "0.00", toppedUp: "50.49" };
+
+test("DeepSeek balance picks the funded wallet regardless of wallet order", () => {
+  const usdFirst = shapeDeepSeekBalance(rawBalance([USD_ZERO, CNY_FUNDED]));
+  assert.equal(usdFirst.ok, true);
+  assert.equal(usdFirst.isAvailable, true);
+  assert.equal(usdFirst.primary.currency, "CNY");
+  assert.equal(usdFirst.primary.total, 50.49);
+  assert.deepEqual(usdFirst.infos.map((info) => info.currency), ["USD", "CNY"]);
+
+  const cnyFirst = shapeDeepSeekBalance(rawBalance([CNY_FUNDED, USD_ZERO]));
+  assert.equal(cnyFirst.primary.currency, "CNY");
+  assert.equal(cnyFirst.primary.total, 50.49);
+  assert.deepEqual(cnyFirst.infos.map((info) => info.currency), ["CNY", "USD"]);
+});
+
+test("DeepSeek balance falls back to the first wallet when none holds money", () => {
+  const usdFirst = shapeDeepSeekBalance(rawBalance([USD_ZERO, { ...CNY_FUNDED, total: "0.00" }], false));
+  assert.equal(usdFirst.primary.currency, "USD");
+  assert.equal(usdFirst.primary.total, 0);
+  assert.equal(usdFirst.isAvailable, false);
+
+  const cnyFirst = shapeDeepSeekBalance(rawBalance([{ ...CNY_FUNDED, total: "0.00" }, USD_ZERO], false));
+  assert.equal(cnyFirst.primary.currency, "CNY");
+  assert.equal(cnyFirst.primary.total, 0);
+  assert.equal(cnyFirst.isAvailable, false);
+});
+
+test("DeepSeek balance prefers a funded wallet over a negative one in either order", () => {
+  const negative = { currency: "USD", total: "-0.01", toppedUp: "-0.01" };
+  for (const wallets of [[negative, CNY_FUNDED], [CNY_FUNDED, negative]]) {
+    const balance = shapeDeepSeekBalance(rawBalance(wallets));
+    assert.equal(balance.primary.currency, "CNY");
+    assert.ok(balance.primary.total > 0);
+  }
+  const onlyNegative = shapeDeepSeekBalance(rawBalance([negative], false));
+  assert.equal(onlyNegative.primary.currency, "USD");
+  assert.equal(onlyNegative.primary.total, -0.01);
+  assert.equal(onlyNegative.isAvailable, false);
+});
+
+test("pickPrimaryBalance is safe on empty and non-array input", () => {
+  assert.equal(typeof data.pickPrimaryBalance, "function");
+  const pickPrimaryBalance = data.pickPrimaryBalance;
+  assert.equal(pickPrimaryBalance([]), null);
+  assert.equal(pickPrimaryBalance(null), null);
+  assert.equal(pickPrimaryBalance(undefined), null);
+  assert.equal(pickPrimaryBalance("USD"), null);
+  const infos = [
+    { currency: "USD", total: -0.01 },
+    { currency: "CNY", total: "0.00" },
+    { currency: "EUR", total: "3.20" },
+  ];
+  assert.equal(pickPrimaryBalance(infos).currency, "EUR");
+  assert.equal(pickPrimaryBalance([{ currency: "JPY", total: "0.00" }]).currency, "JPY");
 });
 
 test("Go status converts microcents and percentages", () => {
