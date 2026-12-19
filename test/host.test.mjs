@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { Readable } from "node:stream";
-import test from "node:test";
+import test, { after } from "node:test";
 
 import { apply } from "../lib/host.js";
+
+const TMP_HOME = mkdtempSync(path.join(os.tmpdir(), "quota-dashboard-host-test-"));
+process.env.DSH_HOME = TMP_HOME;
+after(() => rmSync(TMP_HOME, { recursive: true, force: true }));
 
 const TZ = 8 * 3600;
 const START = 1793635200;

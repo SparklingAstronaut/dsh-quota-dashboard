@@ -5,7 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { shapeGoUsage } from "../lib/data.js";
+import { computeBadge, shapeGoUsage, summarizeGoPool } from "../lib/data.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_SOURCE = fs.readFileSync(path.join(HERE, "..", "lib", "client.js"), "utf8");
@@ -76,6 +76,16 @@ class FakeElement {
     this.listeners = new Map();
     this.title = "";
     this.scrollTop = 0;
+    this._value = undefined;
+  }
+
+  get value() {
+    return this._value ?? this.attributes.get("value") ?? "";
+  }
+
+  set value(next) {
+    this._value = String(next);
+    this.attributes.set("value", this._value);
   }
 
   get textContent() {
@@ -428,4 +438,324 @@ test("official Go usage stays active below the warning threshold", async () => {
   assert.equal(rows[1].label, "本周0% 已用");
   assert.equal(rows[2].label, "本月70% 已用");
   assert.equal(rows[2].style, "width:69.9%;");
+});
+
+function goAccountFixture(id, name, rolling, weekly, monthly, extra = {}) {
+  const status = shapeGoUsage({
+    usage: {
+      rolling: { percent: rolling, status: rolling >= 100 ? "rate-limited" : "ok", resetsAt: RESETS.rolling },
+      weekly: { percent: weekly, status: weekly >= 100 ? "rate-limited" : "ok", resetsAt: RESETS.weekly },
+      monthly: { percent: monthly, status: monthly >= 100 ? "rate-limited" : "ok", resetsAt: RESETS.monthly },
+    },
+  });
+  return { id, name, enabled: true, managed: true, hasKey: true, status, ...extra };
+}
+
+function multiOverview(accounts) {
+  const status = accounts.find((account) => account.enabled !== false)?.status ?? {
+    ok: false,
+    code: "missing-key",
+    error: "未配置 OpenCode Go API Key",
+  };
+  const overview = overviewFor(status);
+  overview.go.status = status;
+  overview.go.accounts = accounts;
+  overview.go.pool = summarizeGoPool(accounts);
+  overview.go.credentials = { key: accounts.some((account) => account.hasKey === true) };
+  overview.badge = computeBadge({ deepseek: overview.deepseek, go: overview.go, other: overview.other });
+  return overview;
+}
+
+async function mountOverview(initialOverview, backend = {}) {
+  const document = createDocument();
+  let currentOverview = initialOverview;
+  const requests = [];
+  const fetchMock = async (input, init = {}) => {
+    const target = String(input);
+    if (target.startsWith("/dsh-quota-dashboard/badge")) {
+      return respond({
+        ok: true,
+        build: "0.2.5",
+        serverTime: Date.now(),
+        currentModel: currentOverview.currentModel,
+        badge: currentOverview.badge,
+      });
+    }
+    if (target.startsWith("/dsh-quota-dashboard/overview")) return respond(currentOverview);
+    if (target.startsWith("/dsh-quota-dashboard/config")) {
+      return respond({ ok: true, build: "0.2.5", config: currentOverview.config });
+    }
+    if (target.startsWith("/dsh-quota-dashboard/go-accounts") && init.method === "POST") {
+      const body = JSON.parse(init.body);
+      requests.push({ target, method: init.method, body });
+      const result = (await backend.onAction?.(body, currentOverview)) ?? { response: { ok: true } };
+      if (result.overview) currentOverview = result.overview;
+      return respond(result.response ?? { ok: true }, result.status ?? 200);
+    }
+    return respond({ ok: false, error: "mock 404" }, 404);
+  };
+  const windowObject = {
+    __ModuleLoader__: null,
+    setTimeout: () => 1,
+    clearTimeout() {},
+    setInterval: () => 1,
+    clearInterval() {},
+  };
+  let entry = null;
+  windowObject.__ModuleLoader__ = {
+    load(registered) {
+      entry = registered;
+    },
+  };
+  const sandbox = {
+    window: windowObject,
+    document,
+    fetch: fetchMock,
+    URLSearchParams,
+    console: { info() {}, log() {}, warn() {}, error: console.error },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(CLIENT_SOURCE, sandbox, { filename: "lib/client.js" });
+  assert.equal(entry?.id, "dsh-quota-dashboard");
+  const exports = entry.factory(() => {
+    throw new Error("the client must not require modules");
+  });
+  exports.apply({
+    effect(effect) {
+      effect();
+    },
+  });
+  await flush();
+  const fab = document.body.querySelector(".dsh-q-fab");
+  assert.ok(fab, "floating button should mount");
+  return {
+    document,
+    fab,
+    requests,
+    async open(tabLabel) {
+      if (!document.body.querySelector(".dsh-q-panel")) {
+        document.body.querySelector(".dsh-q-fab").click();
+        await flush();
+      }
+      const panel = document.body.querySelector(".dsh-q-panel");
+      assert.ok(panel, "panel should open");
+      const tab = panel.querySelectorAll(".dsh-q-tab").find((item) => item.textContent === tabLabel);
+      assert.ok(tab, `missing tab ${tabLabel}`);
+      tab.click();
+      await flush();
+      return document.body.querySelector(".dsh-q-panel");
+    },
+  };
+}
+
+test("multi-account Go view shows both accounts, a compact equal-weight pool summary, and a two-account FAB", async () => {
+  const accounts = [
+    goAccountFixture("a".repeat(32), "Alpha", 10, 20, 95),
+    goAccountFixture("b".repeat(32), "Beta", 20, 40, 30),
+  ];
+  const mounted = await mountOverview(multiOverview(accounts));
+  const panel = await mounted.open("Go");
+  const body = panel.querySelector(".dsh-q-body");
+  assert.ok(body);
+  const summary = body.querySelector('[data-go-pool="summary"]');
+  assert.ok(summary, "pool summary card should render");
+  assert.match(summary.textContent, /账号池平均已用/);
+  assert.match(summary.textContent, /2\/2 可读/);
+  assert.match(summary.textContent, /15% 已用/);
+  assert.match(summary.textContent, /30% 已用/);
+  assert.match(summary.textContent, /63% 已用/);
+  assert.match(summary.textContent, /按 2 个启用且不同的 Key 等权平均/);
+
+  const cards = body.querySelectorAll("[data-go-account]");
+  assert.deepEqual(
+    cards.map((card) => card.dataset.goAccount),
+    ["a".repeat(32), "b".repeat(32)],
+  );
+  assert.match(cards[0].textContent, /Alpha/);
+  assert.match(cards[0].textContent, /10% 已用/);
+  assert.match(cards[0].textContent, /20% 已用/);
+  assert.match(cards[0].textContent, /95% 已用/);
+  assert.match(cards[1].textContent, /Beta/);
+  assert.match(cards[1].textContent, /20% 已用/);
+  assert.match(cards[1].textContent, /40% 已用/);
+  assert.match(cards[1].textContent, /30% 已用/);
+  for (const card of cards) {
+    assert.equal(card.querySelector(".dsh-q-mini").getAttribute("style"), "grid-template-columns:repeat(3,minmax(0,1fr))");
+    assert.equal((card.textContent.match(/重置/g) ?? []).length, 3);
+  }
+
+  assert.equal(mounted.fab.querySelector(".dsh-q-fab-text").textContent, "均 63% · 2号");
+  assert.equal(mounted.fab.dataset.tone, "critical");
+  assert.ok(mounted.fab.title.includes("OpenCode Go 账号池"));
+  assert.ok(mounted.fab.title.includes("平均已用：5 小时 15% · 本周 30% · 本月 63%"));
+  assert.ok(mounted.fab.title.includes("Alpha：5 小时 10% · 本周 20% · 本月 95%"));
+  assert.ok(mounted.fab.title.includes("Beta：5 小时 20% · 本周 40% · 本月 30%"));
+});
+
+test("multi-account Go view keeps a failed account visible and replaces the pool average with a partial-reading warning", async () => {
+  const accounts = [
+    goAccountFixture("a".repeat(32), "Alpha", 10, 20, 30),
+    { id: "b".repeat(32), name: "Beta", enabled: true, managed: true, hasKey: true, status: { ok: false, code: "forbidden", error: "该 Key 没有 OpenCode Go 订阅或无权读取" } },
+  ];
+  const mounted = await mountOverview(multiOverview(accounts));
+  assert.equal(mounted.fab.querySelector(".dsh-q-fab-text").textContent, "1/2 可读");
+  assert.equal(mounted.fab.dataset.tone, "warn");
+  assert.ok(mounted.fab.title.includes("Beta：该 Key 没有 OpenCode Go 订阅或无权读取"));
+  const panel = await mounted.open("Go");
+  const body = panel.querySelector(".dsh-q-body");
+  const summary = body.querySelector('[data-go-pool="summary"]');
+  assert.ok(summary);
+  assert.match(summary.textContent, /1\/2 可读/);
+  assert.match(summary.textContent, /暂不计算平均值/);
+  assert.doesNotMatch(summary.textContent, /平均已用：/);
+  const cards = body.querySelectorAll("[data-go-account]");
+  assert.equal(cards.length, 2);
+  assert.match(cards[1].textContent, /Beta/);
+  assert.match(cards[1].textContent, /没有 OpenCode Go 订阅|无权读取/);
+});
+
+test("settings exposes password inputs and adds an account through the host without echoing the key", async () => {
+  const id = "c".repeat(32);
+  let posted = null;
+  const mounted = await mountOverview(multiOverview([]), {
+    async onAction(body) {
+      posted = body;
+      const account = goAccountFixture(id, body.name, 12, 34, 56);
+      return { response: { ok: true, account: { id, name: body.name, enabled: true } }, overview: multiOverview([account]) };
+    },
+  });
+  let panel = await mounted.open("设置");
+  let body = panel.querySelector(".dsh-q-body");
+  assert.ok(body.querySelector('[data-go-admin="accounts"]'));
+  assert.match(body.textContent, /OpenCode Go 账号/);
+  assert.match(body.textContent, /不会回显|不回显/);
+  const keyInput = body.querySelector('[data-field="go-add-key"]');
+  const nameInput = body.querySelector('[data-field="go-add-name"]');
+  assert.ok(keyInput);
+  assert.ok(nameInput);
+  assert.equal(keyInput.getAttribute("type"), "password");
+  assert.equal(nameInput.getAttribute("type"), "text");
+
+  nameInput.value = "Alpha";
+  keyInput.value = "   ";
+  body.querySelector('[data-action="go-add"]').click();
+  await flush();
+  assert.equal(posted, null, "blank key must not be sent");
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  assert.match(panel.querySelector(".dsh-q-toast")?.textContent ?? "", /请填写 API Key/);
+
+  body = panel.querySelector(".dsh-q-body");
+  body.querySelector('[data-field="go-add-name"]').value = "Alpha";
+  body.querySelector('[data-field="go-add-key"]').value = "oc_test_secret_alpha";
+  body.querySelector('[data-action="go-add"]').click();
+  await flush();
+  await flush();
+  assert.deepEqual(mounted.requests.map((request) => request.body), [
+    { action: "add", name: "Alpha", key: "oc_test_secret_alpha" },
+  ]);
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.ok(body.querySelector(`[data-managed-account="${id}"]`));
+  assert.equal(body.querySelector('[data-field="go-name"]').value, "Alpha");
+  assert.equal(body.querySelector('[data-field="go-add-key"]').value, "");
+  assert.equal(body.querySelector('[data-field="go-add-name"]').value, "");
+  for (const input of panel.querySelectorAll("input")) {
+    assert.notEqual(input.value, "oc_test_secret_alpha");
+  }
+  assert.equal(panel.textContent.includes("oc_test_secret_alpha"), false);
+});
+
+test("settings renames, disables/re-enables, replaces keys, clears key inputs on errors, and deletes through the host", async () => {
+  const id = "d".repeat(32);
+  let account = goAccountFixture(id, "Alpha", 11, 22, 33);
+  let failReplace = false;
+  const mounted = await mountOverview(multiOverview([account]), {
+    async onAction(body) {
+      if (body.action === "rename") account = { ...account, name: body.name };
+      if (body.action === "set-enabled") {
+        account = body.enabled
+          ? { ...account, enabled: true, status: goAccountFixture(id, account.name, 11, 22, 33).status }
+          : { ...account, enabled: false, status: { ok: false, code: "disabled", error: "该账号已停用" } };
+      }
+      if (body.action === "replace-key" && failReplace) {
+        return { status: 400, response: { ok: false, error: "保存 API Key 失败，请确认 DSH 凭据存储可写" } };
+      }
+      if (body.action === "remove") {
+        const removed = account;
+        account = null;
+        return { response: { ok: true }, overview: multiOverview(account ? [account] : []) };
+      }
+      return {
+        response: { ok: true, account: { id, name: account.name, enabled: account.enabled } },
+        overview: multiOverview([account]),
+      };
+    },
+  });
+  let panel = await mounted.open("设置");
+  let body = panel.querySelector(".dsh-q-body");
+  assert.equal(body.querySelector('[data-field="go-name"]').value, "Alpha");
+  assert.match(body.textContent, /已启用/);
+
+  body.querySelector('[data-field="go-name"]').value = "  Renamed  ";
+  body.querySelector('[data-action="go-rename"]').click();
+  await flush();
+  await flush();
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.equal(body.querySelector('[data-field="go-name"]').value, "Renamed");
+
+  body.querySelector('[data-action="go-toggle"]').click();
+  await flush();
+  await flush();
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.match(body.textContent, /已停用/);
+  assert.equal(body.querySelector('[data-action="go-toggle"]').textContent, "启用");
+  body.querySelector('[data-action="go-toggle"]').click();
+  await flush();
+  await flush();
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.match(body.textContent, /已启用/);
+  assert.equal(body.querySelector('[data-action="go-toggle"]').textContent, "停用");
+
+  body.querySelector('[data-field="go-replace-key"]').value = "oc_test_secret_new";
+  body.querySelector('[data-action="go-replace-key"]').click();
+  await flush();
+  await flush();
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.equal(body.querySelector('[data-field="go-replace-key"]').value, "");
+
+  failReplace = true;
+  body.querySelector('[data-field="go-replace-key"]').value = "oc_test_secret_bad";
+  body.querySelector('[data-action="go-replace-key"]').click();
+  await flush();
+  await flush();
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.match(panel.querySelector(".dsh-q-toast")?.textContent ?? "", /保存 API Key 失败/);
+  assert.equal(body.querySelector('[data-field="go-replace-key"]').value, "");
+  for (const input of panel.querySelectorAll("input")) {
+    assert.notEqual(input.value, "oc_test_secret_new");
+    assert.notEqual(input.value, "oc_test_secret_bad");
+  }
+
+  body.querySelector('[data-action="go-remove"]').click();
+  await flush();
+  await flush();
+  panel = mounted.document.body.querySelector(".dsh-q-panel");
+  body = panel.querySelector(".dsh-q-body");
+  assert.equal(body.querySelector(`[data-managed-account="${id}"]`), null);
+  assert.ok(body.querySelector('[data-action="go-add"]'));
+
+  assert.deepEqual(mounted.requests.map((request) => request.body), [
+    { action: "rename", id, name: "Renamed" },
+    { action: "set-enabled", id, enabled: false },
+    { action: "set-enabled", id, enabled: true },
+    { action: "replace-key", id, key: "oc_test_secret_new" },
+    { action: "replace-key", id, key: "oc_test_secret_bad" },
+    { action: "remove", id },
+  ]);
+  assert.equal(panel.textContent.includes("oc_test_secret_"), false);
 });
