@@ -3,7 +3,7 @@
 这个包已经按公开发布整理好：
 
 - npm 包名：`dsh-quota-dashboard`（已查过，当前可用）
-- 版本：`0.2.5`
+- 版本：`0.2.6`
 - GitHub 仓库（预设）：`https://github.com/bricika/dsh-quota-dashboard`
 - 许可证：MIT
 - 已移除 `private`，补了 `author` / `repository` / `homepage` / `bugs` / `engines`
@@ -94,11 +94,11 @@ git push -u origin main
 推送完成后打 tag 并推送：
 
 ```powershell
-git tag v0.2.5
-git push origin v0.2.5
+git tag v0.2.6
+git push origin v0.2.6
 ```
 
-然后在仓库 **Releases → Draft a new release** 选择 `v0.2.5` 发布。
+然后在仓库 **Releases → Draft a new release** 选择 `v0.2.6` 发布。
 
 ### 3. 给仓库加 topic
 
@@ -114,8 +114,8 @@ dsh-plugin
 
 仓库页面 → **Releases** → **Draft a new release**：
 
-- Tag：`v0.2.5`
-- Title：`v0.2.5`
+- Tag：`v0.2.6`
+- Title：`v0.2.6`
 - 说明里写：首个公开版本，DeepSeek 余额/用量 + OpenCode Go 自动校准。
 - 发布。
 
@@ -163,4 +163,4 @@ npm publish
 - [ ] `README.md` 的安装命令是 `dsh plugin --profile desktop add dsh-quota-dashboard`
 - [ ] GitHub 仓库是 Public，已加 `dsh-plugin` topic
 - [ ] 没有把 `.credentials.yaml`、API Key、`build/` 里的个人数据提交进仓库
-- [ ] 已建 `v0.2.5` Release
+- [ ] 已建 `v0.2.6` Release

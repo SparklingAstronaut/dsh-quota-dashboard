@@ -5,11 +5,11 @@
 
 DeepSeek Harness（DSH）的额度悬浮面板：右侧边缘的悬浮胶囊跟随当前会话模型显示额度，点开后在面板里查看 **DeepSeek、OpenCode Go、GLM / 智谱、小米 MiMo** 的余额与用量。仅适用于 DSH，不适用于 OpenCode（OpenCode 请用 [opencode-quota-dashboard](https://github.com/bricika/opencode-quota-dashboard)）。
 
-![DeepSeek 标签：余额与用量](docs/images/hero.png)
+![DeepSeek 标签：余额与用量](https://raw.githubusercontent.com/bricika/dsh-quota-dashboard/main/docs/images/hero.png)
 
 *右侧悬浮胶囊与点开的额度面板（DeepSeek 标签）：DeepSeek 余额、累计消费与按日用量柱状图*
 
-![OpenCode Go 标签](docs/images/go.png)
+![OpenCode Go 标签](https://raw.githubusercontent.com/bricika/dsh-quota-dashboard/main/docs/images/go.png)
 
 *OpenCode Go 标签：本期用量池、5 小时 / 本周窗口与分模型额度（带“当前”“自动校准”标记）*
 
