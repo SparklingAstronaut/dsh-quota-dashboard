@@ -1,6 +1,6 @@
 {
   "name": "dsh-quota-dashboard",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "DeepSeek Harness 额度面板：DeepSeek 官方 API 余额与官网用量、OpenCode Go 多账号官方 usage 百分比与账号池平均。",
   "type": "module",
   "license": "MIT",

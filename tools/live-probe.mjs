@@ -38,7 +38,7 @@ function readCreds() {
 
 async function json(url, headers = {}) {
   const response = await fetch(url, {
-    headers: { accept: "application/json", "user-agent": "dsh-quota-dashboard-probe/0.2.5", ...headers },
+    headers: { accept: "application/json", "user-agent": "dsh-quota-dashboard-probe/0.2.6", ...headers },
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
   });

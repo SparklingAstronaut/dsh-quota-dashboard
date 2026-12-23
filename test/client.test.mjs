@@ -220,7 +220,7 @@ function officialStatus(overrides = {}) {
 function overviewFor(status) {
   return {
     ok: true,
-    build: "0.2.5",
+    build: "0.2.6",
     serverTime: Date.now(),
     range: { preset: "7d", from: "2026-11-03", to: "2026-11-09", days: 7, label: "近 7 天", start: 0, end: 0, tzSec: 28800 },
     currentModel: CURRENT_MODEL,
@@ -284,7 +284,7 @@ async function mountGoTab(status) {
   const overview = overviewFor(status);
   const badgeBody = {
     ok: true,
-    build: "0.2.5",
+    build: "0.2.6",
     serverTime: Date.now(),
     currentModel: overview.currentModel,
     badge: overview.badge,
@@ -294,7 +294,7 @@ async function mountGoTab(status) {
     if (target.startsWith("/dsh-quota-dashboard/badge")) return respond(badgeBody);
     if (target.startsWith("/dsh-quota-dashboard/overview")) return respond(overview);
     if (target.startsWith("/dsh-quota-dashboard/config")) {
-      return respond({ ok: true, build: "0.2.5", config: overview.config });
+      return respond({ ok: true, build: "0.2.6", config: overview.config });
     }
     return respond({ ok: false, error: "mock 404" }, 404);
   };
@@ -475,7 +475,7 @@ async function mountOverview(initialOverview, backend = {}) {
     if (target.startsWith("/dsh-quota-dashboard/badge")) {
       return respond({
         ok: true,
-        build: "0.2.5",
+        build: "0.2.6",
         serverTime: Date.now(),
         currentModel: currentOverview.currentModel,
         badge: currentOverview.badge,
@@ -483,7 +483,7 @@ async function mountOverview(initialOverview, backend = {}) {
     }
     if (target.startsWith("/dsh-quota-dashboard/overview")) return respond(currentOverview);
     if (target.startsWith("/dsh-quota-dashboard/config")) {
-      return respond({ ok: true, build: "0.2.5", config: currentOverview.config });
+      return respond({ ok: true, build: "0.2.6", config: currentOverview.config });
     }
     if (target.startsWith("/dsh-quota-dashboard/go-accounts") && init.method === "POST") {
       const body = JSON.parse(init.body);
